@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real Estate Brochure → CSV</title>
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
+      color: white;
+      padding: 28px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header .icon { font-size: 2.2rem; }
+    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.3px; }
+    header p  { font-size: 0.9rem; opacity: 0.8; margin-top: 3px; }
+
+    /* ── Main Layout ─────────────────────────────────────────────── */
+    main { max-width: 1100px; margin: 0 auto; padding: 36px 24px; }
+
+    /* ── Upload Card ─────────────────────────────────────────────── */
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 36px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      margin-bottom: 28px;
+    }
+    .card h2 { font-size: 1.15rem; color: #2d3748; margin-bottom: 20px; font-weight: 600; }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2.5px dashed #90cdf4;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #ebf8ff;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: #2b6cb0;
+      background: #dbeafe;
+    }
+    .drop-zone .dz-icon { font-size: 3rem; }
+    .drop-zone p { color: #4a5568; margin-top: 10px; font-size: 0.95rem; }
+    .drop-zone small { color: #718096; font-size: 0.8rem; }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+    }
+    #file-name {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #2b6cb0;
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    /* Upload button */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2b6cb0, #1a365d);
+      color: white;
+      box-shadow: 0 4px 14px rgba(43,108,176,0.35);
+      margin-top: 20px;
+    }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(43,108,176,0.45); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-success {
+      background: linear-gradient(135deg, #276749, #2f855a);
+      color: white;
+      box-shadow: 0 4px 14px rgba(39,103,73,0.35);
+    }
+    .btn-success:hover { box-shadow: 0 6px 20px rgba(39,103,73,0.45); }
+
+    /* ── Spinner ─────────────────────────────────────────────────── */
+    .spinner-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 24px;
+    }
+    .spinner-wrap.visible { display: flex; }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 5px solid #bee3f8;
+      border-top-color: #2b6cb0;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner-wrap p { color: #4a5568; font-size: 0.9rem; }
+
+    /* ── Error / Success Banner ──────────────────────────────────── */
+    .banner {
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .banner.error   { background: #fff5f5; border: 1px solid #fc8181; color: #c53030; display: block; }
+    .banner.success { background: #f0fff4; border: 1px solid #68d391; color: #276749; display: block; }
+
+    /* ── Results Section ─────────────────────────────────────────── */
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ── Data Table ──────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    thead { background: #2b6cb0; color: white; }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #e2e8f0; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td {
+      padding: 11px 16px;
+      vertical-align: top;
+      color: #2d3748;
+    }
+    .field-label {
+      font-weight: 600;
+      color: #2b6cb0;
+      white-space: nowrap;
+    }
+    .field-value { color: #2d3748; }
+    .field-value.empty { color: #a0aec0; font-style: italic; }
+    tbody tr:nth-child(even) { background: #f7fafc; }
+
+    /* ── Raw Text Preview ────────────────────────────────────────── */
+    details { margin-top: 20px; }
+    summary {
+      cursor: pointer;
+      color: #4a5568;
+      font-size: 0.88rem;
+      user-select: none;
+      padding: 6px 0;
+    }
+    summary:hover { color: #2b6cb0; }
+    pre.raw-text {
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 0.78rem;
+      color: #4a5568;
+      white-space: pre-wrap;
+      max-height: 250px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.8rem;
+      color: #a0aec0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header>
+    <span class="icon">🏢</span>
+    <div>
+      <h1>Real Estate Brochure Extractor</h1>
+      <p>Upload a PDF brochure → get structured data as a CSV</p>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── Error Banner ─────────────────────────────────────────── -->
+    <div id="error-banner" class="banner error"></div>
+
+    <!-- ── Upload Card ──────────────────────────────────────────── -->
+    <div class="card">
+      <h2>📄 Upload a Real Estate PDF Brochure</h2>
+
+      <!-- Drop zone with hidden file input inside -->
+      <div class="drop-zone" id="drop-zone">
+        <span class="dz-icon">☁️</span>
+        <p><strong>Click to browse</strong> or drag & drop a PDF here</p>
+        <small>Max 20 MB · PDF only</small>
+        <input type="file" id="pdf-input" accept=".pdf" />
+      </div>
+      <div id="file-name"></div>
+
+      <!-- Upload button -->
+      <button class="btn btn-primary" id="upload-btn" disabled onclick="uploadFile()">
+        ⚡ Extract Data
+      </button>
+    </div>
+
+    <!-- ── Processing Spinner ────────────────────────────────────── -->
+    <div class="spinner-wrap" id="spinner">
+      <div class="spinner"></div>
+      <p>Analysing brochure — this takes a few seconds…</p>
+    </div>
+
+    <!-- ── Results Section ──────────────────────────────────────── -->
+    <div id="results">
+      <div class="card">
+        <div class="results-header">
+          <h2>✅ Extracted Property Data</h2>
+          <button class="btn btn-success" id="download-btn" onclick="downloadCSV()">
+            ⬇️ Download CSV
+          </button>
+        </div>
+
+        <!-- Extracted fields table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Extracted Value</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-body">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Collapsible raw text preview -->
+        <details>
+          <summary>🔍 View raw extracted text (first 800 characters)</summary>
+          <pre class="raw-text" id="raw-text-preview"></pre>
+        </details>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>Built with Flask · pdfplumber · pandas</footer>
+
+  <script>
+    // ── State ──────────────────────────────────────────────────────
+    let currentCsvId = null;
+
+    // ── DOM References ─────────────────────────────────────────────
+    const fileInput    = document.getElementById('pdf-input');
+    const fileNameDiv  = document.getElementById('file-name');
+    const uploadBtn    = document.getElementById('upload-btn');
+    const spinner      = document.getElementById('spinner');
+    const results      = document.getElementById('results');
+    const errorBanner  = document.getElementById('error-banner');
+    const tableBody    = document.getElementById('data-table-body');
+    const rawPreview   = document.getElementById('raw-text-preview');
+    const dropZone     = document.getElementById('drop-zone');
+
+    // ── File Selection ─────────────────────────────────────────────
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) {
+        const name = fileInput.files[0].name;
+        fileNameDiv.textContent = `📎 Selected: ${name}`;
+        uploadBtn.disabled = false;
+        hideError();
+      }
+    });
+
+    // ── Drag & Drop ────────────────────────────────────────────────
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].name.endsWith('.pdf')) {
+        // Transfer dropped file to the input element
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+        fileNameDiv.textContent = `📎 Selected: ${files[0].name}`;
+        uploadBtn.disabled = false;
+        hideError();
+      } else {
+        showError('Please drop a valid PDF file.');
+      }
+    });
+
+    // ── Upload & Extract ───────────────────────────────────────────
+    async function uploadFile() {
+      if (!fileInput.files.length) return;
+
+      // Show spinner, hide old results
+      setLoading(true);
+      results.classList.remove('visible');
+      hideError();
+
+      const formData = new FormData();
+      formData.append('pdf_file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: formData });
+        const json = await res.json();
+
+        if (!res.ok || json.error) {
+          showError(json.error || 'Upload failed. Please try again.');
+          return;
+        }
+
+        // Store CSV id for download
+        currentCsvId = json.csv_id;
+
+        // Populate table
+        tableBody.innerHTML = '';
+        json.columns.forEach(col => {
+          const val = json.data[col];
+          const isEmpty = !val || val.trim() === '';
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="field-label">${formatColName(col)}</td>
+            <td class="field-value ${isEmpty ? 'empty' : ''}">${isEmpty ? '—' : escapeHtml(val)}</td>
+          `;
+          tableBody.appendChild(tr);
+        });
+
+        // Raw text preview
+        rawPreview.textContent = json.raw_text_preview;
+
+        // Show results
+        results.classList.add('visible');
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      } catch (err) {
+        showError('Network error — make sure the server is running.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ── Download CSV ───────────────────────────────────────────────
+    function downloadCSV() {
+      if (!currentCsvId) return;
+      window.location.href = `/download/${currentCsvId}`;
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────
+    function setLoading(isLoading) {
+      spinner.classList.toggle('visible', isLoading);
+      uploadBtn.disabled = isLoading;
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = '⚠️ ' + msg;
+      errorBanner.className = 'banner error';
+    }
+
+    function hideError() {
+      errorBanner.className = 'banner';
+    }
+
+    // Turn "Property_Name" → "Property Name"
+    function formatColName(col) {
+      return col.replace(/_/g, ' ');
+    }
+
+    // Prevent XSS from extracted text
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+
+</body>
+</html>
