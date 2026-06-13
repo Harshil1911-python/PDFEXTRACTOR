@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Real Estate Brochure → CSV</title>
-
+  <title>Real Estate Brochure Extractor</title>
   <style>
-    /* ── Reset & Base ─────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -14,406 +12,616 @@
       background: #f0f4f8;
       color: #1a202c;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    /* ── Header ──────────────────────────────────────────────────── */
+    /* ── Header ── */
     header {
       background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
       color: white;
-      padding: 28px 40px;
+      padding: 20px 32px;
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
-    header .icon { font-size: 2.2rem; }
-    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.3px; }
-    header p  { font-size: 0.9rem; opacity: 0.8; margin-top: 3px; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p  { font-size: 0.82rem; opacity: 0.75; margin-top: 2px; }
 
-    /* ── Main Layout ─────────────────────────────────────────────── */
-    main { max-width: 1100px; margin: 0 auto; padding: 36px 24px; }
+    /* ── Tab Nav ── */
+    nav {
+      background: white;
+      border-bottom: 2px solid #e2e8f0;
+      display: flex;
+      padding: 0 32px;
+    }
+    .tab {
+      padding: 14px 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #718096;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .tab:hover { color: #2b6cb0; }
+    .tab.active { color: #2b6cb0; border-bottom-color: #2b6cb0; }
+    .tab-badge {
+      display: inline-block;
+      background: #2b6cb0;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 99px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
 
-    /* ── Upload Card ─────────────────────────────────────────────── */
+    /* ── Pages ── */
+    .page { display: none; flex: 1; }
+    .page.active { display: block; }
+
+    /* ── Upload Page ── */
+    #page-upload { max-width: 720px; margin: 0 auto; padding: 32px 24px; }
+
     .card {
       background: white;
       border-radius: 14px;
-      padding: 36px;
+      padding: 32px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
-    .card h2 { font-size: 1.15rem; color: #2d3748; margin-bottom: 20px; font-weight: 600; }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 18px;
+    }
 
     /* Drop zone */
     .drop-zone {
       border: 2.5px dashed #90cdf4;
       border-radius: 12px;
-      padding: 48px 24px;
+      padding: 42px 24px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.18s;
       background: #ebf8ff;
       position: relative;
     }
-    .drop-zone:hover, .drop-zone.drag-over {
-      border-color: #2b6cb0;
-      background: #dbeafe;
-    }
-    .drop-zone .dz-icon { font-size: 3rem; }
-    .drop-zone p { color: #4a5568; margin-top: 10px; font-size: 0.95rem; }
-    .drop-zone small { color: #718096; font-size: 0.8rem; }
-    .drop-zone input[type="file"] {
-      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
-    }
-    #file-name {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: #2b6cb0;
-      font-weight: 500;
-      min-height: 1.2em;
-    }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: #2b6cb0; background: #dbeafe; }
+    .drop-zone .dz-icon { font-size: 2.8rem; }
+    .drop-zone p { color: #4a5568; margin-top: 8px; font-size: 0.9rem; }
+    .drop-zone small { color: #718096; font-size: 0.78rem; }
+    .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    #file-name { margin-top: 10px; font-size: 0.83rem; color: #2b6cb0; font-weight: 600; min-height: 1.2em; }
 
-    /* Upload button */
+    /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 28px;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-      transition: transform 0.1s, box-shadow 0.2s;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 11px 24px; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; border: none; cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.15s;
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
       background: linear-gradient(135deg, #2b6cb0, #1a365d);
-      color: white;
-      box-shadow: 0 4px 14px rgba(43,108,176,0.35);
-      margin-top: 20px;
+      color: white; box-shadow: 0 4px 14px rgba(43,108,176,0.3);
+      margin-top: 18px;
     }
-    .btn-primary:hover { box-shadow: 0 6px 20px rgba(43,108,176,0.45); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(43,108,176,0.4); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .btn-success {
       background: linear-gradient(135deg, #276749, #2f855a);
-      color: white;
-      box-shadow: 0 4px 14px rgba(39,103,73,0.35);
+      color: white; box-shadow: 0 4px 14px rgba(39,103,73,0.3);
     }
-    .btn-success:hover { box-shadow: 0 6px 20px rgba(39,103,73,0.45); }
+    .btn-success:hover { box-shadow: 0 6px 20px rgba(39,103,73,0.4); }
+    .btn-danger {
+      background: white; color: #c53030;
+      border: 1.5px solid #fc8181;
+    }
+    .btn-danger:hover { background: #fff5f5; }
 
-    /* ── Spinner ─────────────────────────────────────────────────── */
-    .spinner-wrap {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      padding: 24px;
-    }
+    /* Spinner */
+    .spinner-wrap { display: none; align-items: center; gap: 12px; padding: 18px 0; }
     .spinner-wrap.visible { display: flex; }
     .spinner {
-      width: 48px; height: 48px;
-      border: 5px solid #bee3f8;
-      border-top-color: #2b6cb0;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      width: 36px; height: 36px;
+      border: 4px solid #bee3f8; border-top-color: #2b6cb0;
+      border-radius: 50%; animation: spin 0.75s linear infinite; flex-shrink: 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .spinner-wrap p { color: #4a5568; font-size: 0.9rem; }
+    .spinner-wrap p { color: #4a5568; font-size: 0.88rem; }
 
-    /* ── Error / Success Banner ──────────────────────────────────── */
-    .banner {
-      padding: 14px 20px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      margin-bottom: 20px;
-      display: none;
-    }
+    /* Banner */
+    .banner { padding: 12px 18px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 18px; display: none; }
     .banner.error   { background: #fff5f5; border: 1px solid #fc8181; color: #c53030; display: block; }
     .banner.success { background: #f0fff4; border: 1px solid #68d391; color: #276749; display: block; }
 
-    /* ── Results Section ─────────────────────────────────────────── */
-    #results { display: none; }
-    #results.visible { display: block; }
+    /* Last upload result (vertical field/value) */
+    #last-result { display: none; }
+    #last-result.visible { display: block; }
 
-    .results-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-      gap: 12px;
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      font-size: 0.87rem;
     }
-
-    /* ── Data Table ──────────────────────────────────────────────── */
-    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    thead { background: #2b6cb0; color: white; }
-    thead th {
-      padding: 12px 16px;
-      text-align: left;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      white-space: nowrap;
-    }
-    tbody tr { border-bottom: 1px solid #e2e8f0; }
-    tbody tr:last-child { border-bottom: none; }
-    tbody td {
-      padding: 11px 16px;
-      vertical-align: top;
-      color: #2d3748;
-    }
-    .field-label {
+    .fg-row { display: contents; }
+    .fg-row:nth-child(even) .fg-key,
+    .fg-row:nth-child(even) .fg-val { background: #f7fafc; }
+    .fg-key {
+      padding: 9px 14px;
       font-weight: 600;
       color: #2b6cb0;
+      border-bottom: 1px solid #e2e8f0;
       white-space: nowrap;
     }
-    .field-value { color: #2d3748; }
-    .field-value.empty { color: #a0aec0; font-style: italic; }
-    tbody tr:nth-child(even) { background: #f7fafc; }
-
-    /* ── Raw Text Preview ────────────────────────────────────────── */
-    details { margin-top: 20px; }
-    summary {
-      cursor: pointer;
-      color: #4a5568;
-      font-size: 0.88rem;
-      user-select: none;
-      padding: 6px 0;
+    .fg-val {
+      padding: 9px 14px;
+      color: #2d3748;
+      border-bottom: 1px solid #e2e8f0;
+      word-break: break-word;
     }
+    .fg-val.empty { color: #a0aec0; font-style: italic; }
+    .fg-row:last-child .fg-key,
+    .fg-row:last-child .fg-val { border-bottom: none; }
+
+    /* Raw text */
+    details { margin-top: 14px; }
+    summary { cursor: pointer; color: #718096; font-size: 0.82rem; padding: 4px 0; }
     summary:hover { color: #2b6cb0; }
     pre.raw-text {
-      background: #f7fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 16px;
-      font-size: 0.78rem;
-      color: #4a5568;
-      white-space: pre-wrap;
-      max-height: 250px;
-      overflow-y: auto;
-      margin-top: 10px;
+      background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 14px; font-size: 0.76rem; color: #4a5568;
+      white-space: pre-wrap; max-height: 220px; overflow-y: auto; margin-top: 8px;
     }
 
-    /* ── Footer ──────────────────────────────────────────────────── */
-    footer {
+    /* ── Data Page ── */
+    #page-data { display: none; flex-direction: column; }
+    #page-data.active { display: flex; }
+
+    .data-toolbar {
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .data-toolbar span { font-size: 0.85rem; color: #718096; margin-right: auto; }
+
+    /* Search box */
+    .search-box {
+      padding: 8px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 220px;
+    }
+    .search-box:focus { border-color: #2b6cb0; }
+
+    /* Excel-style table */
+    .excel-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 0;
+    }
+
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 1400px;
+    }
+    .excel-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .excel-table thead tr:first-child th {
+      background: #1a365d;
+      color: white;
+      padding: 11px 14px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255,255,255,0.15);
+      letter-spacing: 0.2px;
+    }
+    .excel-table thead tr:first-child th:first-child {
+      /* row number column */
+      background: #152a4e;
       text-align: center;
-      padding: 20px;
-      font-size: 0.8rem;
+      width: 44px;
+      min-width: 44px;
+    }
+    /* Column filter row */
+    .excel-table thead tr.filter-row th {
+      background: #edf2f7;
+      padding: 4px 6px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 2px solid #cbd5e0;
+    }
+    .excel-table thead tr.filter-row th:first-child { background: #e2e8f0; }
+    .col-filter {
+      width: 100%;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e0;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      outline: none;
+    }
+    .col-filter:focus { border-color: #2b6cb0; }
+
+    /* Body rows */
+    .excel-table tbody tr { border-bottom: 1px solid #e2e8f0; }
+    .excel-table tbody tr:hover td { background: #ebf8ff !important; }
+    .excel-table tbody td {
+      padding: 9px 14px;
+      color: #2d3748;
+      border-right: 1px solid #f0f4f8;
+      vertical-align: top;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .excel-table tbody td:first-child {
+      /* row number */
+      text-align: center;
       color: #a0aec0;
+      font-size: 0.75rem;
+      background: #f7fafc;
+      border-right: 2px solid #e2e8f0;
+      width: 44px;
+      min-width: 44px;
+    }
+    .excel-table tbody tr:nth-child(even) td:not(:first-child) { background: #f7fafc; }
+    .excel-table tbody td.empty-cell { color: #cbd5e0; font-style: italic; }
+
+    /* Pdf name column — distinct style */
+    .excel-table td.pdf-cell {
+      color: #553c9a;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px;
+      color: #a0aec0;
+      gap: 14px;
+      text-align: center;
+      flex: 1;
+    }
+    .empty-state .es-icon { font-size: 3.5rem; }
+    .empty-state p { font-size: 0.9rem; max-width: 320px; line-height: 1.6; }
+
+    footer {
+      text-align: center; padding: 16px;
+      font-size: 0.76rem; color: #a0aec0;
+      border-top: 1px solid #e2e8f0; background: white;
     }
   </style>
 </head>
 <body>
 
-  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <!-- Header -->
   <header>
-    <span class="icon">🏢</span>
+    <span style="font-size:2rem">🏢</span>
     <div>
       <h1>Real Estate Brochure Extractor</h1>
-      <p>Upload a PDF brochure → get structured data as a CSV</p>
+      <p>Upload PDF brochures → view structured data in a spreadsheet</p>
     </div>
   </header>
 
-  <main>
+  <!-- Tabs -->
+  <nav>
+    <div class="tab active" onclick="switchTab('upload')">📤 Upload PDF</div>
+    <div class="tab" onclick="switchTab('data')" id="data-tab">
+      📊 Data Sheet
+      <span class="tab-badge" id="row-badge">0</span>
+    </div>
+  </nav>
 
-    <!-- ── Error Banner ─────────────────────────────────────────── -->
-    <div id="error-banner" class="banner error"></div>
+  <!-- ── Upload Page ── -->
+  <div class="page active" id="page-upload">
 
-    <!-- ── Upload Card ──────────────────────────────────────────── -->
+    <div id="error-banner" class="banner"></div>
+
     <div class="card">
-      <h2>📄 Upload a Real Estate PDF Brochure</h2>
+      <div class="card-title">📄 Upload a Real Estate PDF Brochure</div>
 
-      <!-- Drop zone with hidden file input inside -->
       <div class="drop-zone" id="drop-zone">
-        <span class="dz-icon">☁️</span>
-        <p><strong>Click to browse</strong> or drag & drop a PDF here</p>
-        <small>Max 20 MB · PDF only</small>
-        <input type="file" id="pdf-input" accept=".pdf" />
+        <div class="dz-icon">☁️</div>
+        <p><strong>Click to browse</strong> or drag &amp; drop a PDF here</p>
+        <small>Max 20 MB · PDF only · Each upload adds a new row</small>
+        <input type="file" id="pdf-input" accept=".pdf"/>
       </div>
       <div id="file-name"></div>
-
-      <!-- Upload button -->
       <button class="btn btn-primary" id="upload-btn" disabled onclick="uploadFile()">
-        ⚡ Extract Data
+        ⚡ Extract &amp; Add to Sheet
       </button>
     </div>
 
-    <!-- ── Processing Spinner ────────────────────────────────────── -->
     <div class="spinner-wrap" id="spinner">
       <div class="spinner"></div>
       <p>Analysing brochure — this takes a few seconds…</p>
     </div>
 
-    <!-- ── Results Section ──────────────────────────────────────── -->
-    <div id="results">
+    <!-- Last result preview -->
+    <div id="last-result">
       <div class="card">
-        <div class="results-header">
-          <h2>✅ Extracted Property Data</h2>
-          <button class="btn btn-success" id="download-btn" onclick="downloadCSV()">
-            ⬇️ Download CSV
-          </button>
-        </div>
-
-        <!-- Extracted fields table -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Field</th>
-                <th>Extracted Value</th>
-              </tr>
-            </thead>
-            <tbody id="data-table-body">
-              <!-- Rows injected by JS -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Collapsible raw text preview -->
+        <div class="card-title">✅ Last Extracted — <span id="last-pdf-name" style="color:#553c9a;font-weight:700"></span></div>
+        <div class="field-grid" id="field-grid"></div>
         <details>
-          <summary>🔍 View raw extracted text (first 800 characters)</summary>
+          <summary>🔍 View raw extracted text (first 800 chars)</summary>
           <pre class="raw-text" id="raw-text-preview"></pre>
         </details>
       </div>
     </div>
 
-  </main>
+  </div>
+
+  <!-- ── Data Page ── -->
+  <div class="page" id="page-data">
+
+    <div class="data-toolbar">
+      <span id="row-count-label">No data yet — upload a PDF to get started.</span>
+      <input class="search-box" id="global-search" placeholder="🔍  Search all columns…" oninput="renderTable()"/>
+      <button class="btn btn-success" onclick="downloadAll()">⬇️ Download CSV</button>
+      <button class="btn btn-danger" onclick="clearAll()">🗑 Clear All</button>
+    </div>
+
+    <div class="excel-wrap" id="excel-wrap">
+      <div class="empty-state" id="empty-state">
+        <div class="es-icon">📂</div>
+        <p>No data yet. Go to the <strong>Upload PDF</strong> tab and upload your first brochure.</p>
+      </div>
+    </div>
+
+  </div>
 
   <footer>Built with Flask · pdfplumber · pandas</footer>
 
   <script>
-    // ── State ──────────────────────────────────────────────────────
-    let currentCsvId = null;
+    // ── State ──────────────────────────────────────────────────────────────────
+    const COLUMNS = [];   // filled from server
+    let ALL_ROWS = [];    // array of row objects
 
-    // ── DOM References ─────────────────────────────────────────────
-    const fileInput    = document.getElementById('pdf-input');
-    const fileNameDiv  = document.getElementById('file-name');
-    const uploadBtn    = document.getElementById('upload-btn');
-    const spinner      = document.getElementById('spinner');
-    const results      = document.getElementById('results');
-    const errorBanner  = document.getElementById('error-banner');
-    const tableBody    = document.getElementById('data-table-body');
-    const rawPreview   = document.getElementById('raw-text-preview');
-    const dropZone     = document.getElementById('drop-zone');
+    // ── Tab switching ──────────────────────────────────────────────────────────
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      if (name === 'upload') {
+        document.querySelectorAll('.tab')[0].classList.add('active');
+        document.getElementById('page-upload').classList.add('active');
+      } else {
+        document.querySelectorAll('.tab')[1].classList.add('active');
+        document.getElementById('page-data').classList.add('active');
+        renderTable();
+      }
+    }
 
-    // ── File Selection ─────────────────────────────────────────────
+    // ── File selection ─────────────────────────────────────────────────────────
+    const fileInput   = document.getElementById('pdf-input');
+    const fileNameDiv = document.getElementById('file-name');
+    const uploadBtn   = document.getElementById('upload-btn');
+    const dropZone    = document.getElementById('drop-zone');
+
     fileInput.addEventListener('change', () => {
-      if (fileInput.files.length > 0) {
-        const name = fileInput.files[0].name;
-        fileNameDiv.textContent = `📎 Selected: ${name}`;
+      if (fileInput.files.length) {
+        fileNameDiv.textContent = '📎 ' + fileInput.files[0].name;
         uploadBtn.disabled = false;
         hideError();
       }
     });
 
-    // ── Drag & Drop ────────────────────────────────────────────────
-    dropZone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
-    });
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
     dropZone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
-      const files = e.dataTransfer.files;
-      if (files.length > 0 && files[0].name.endsWith('.pdf')) {
-        // Transfer dropped file to the input element
-        const dt = new DataTransfer();
-        dt.items.add(files[0]);
-        fileInput.files = dt.files;
-        fileNameDiv.textContent = `📎 Selected: ${files[0].name}`;
-        uploadBtn.disabled = false;
-        hideError();
-      } else {
-        showError('Please drop a valid PDF file.');
-      }
+      e.preventDefault(); dropZone.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f && f.name.endsWith('.pdf')) {
+        const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files;
+        fileNameDiv.textContent = '📎 ' + f.name;
+        uploadBtn.disabled = false; hideError();
+      } else { showError('Please drop a valid PDF file.'); }
     });
 
-    // ── Upload & Extract ───────────────────────────────────────────
+    // ── Upload ─────────────────────────────────────────────────────────────────
     async function uploadFile() {
       if (!fileInput.files.length) return;
-
-      // Show spinner, hide old results
       setLoading(true);
-      results.classList.remove('visible');
+      document.getElementById('last-result').classList.remove('visible');
       hideError();
 
-      const formData = new FormData();
-      formData.append('pdf_file', fileInput.files[0]);
+      const fd = new FormData();
+      fd.append('pdf_file', fileInput.files[0]);
 
       try {
-        const res = await fetch('/upload', { method: 'POST', body: formData });
+        const res  = await fetch('/upload', { method: 'POST', body: fd });
         const json = await res.json();
+        if (!res.ok || json.error) { showError(json.error || 'Upload failed.'); return; }
 
-        if (!res.ok || json.error) {
-          showError(json.error || 'Upload failed. Please try again.');
-          return;
-        }
+        // Sync columns once
+        if (COLUMNS.length === 0) COLUMNS.push(...json.columns);
+        ALL_ROWS = json.all_rows;
 
-        // Store CSV id for download
-        currentCsvId = json.csv_id;
+        // Show last result card
+        showLastResult(json.data, json.raw_text_preview);
+        updateBadge();
 
-        // Populate table
-        tableBody.innerHTML = '';
-        json.columns.forEach(col => {
-          const val = json.data[col];
-          const isEmpty = !val || val.trim() === '';
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="field-label">${formatColName(col)}</td>
-            <td class="field-value ${isEmpty ? 'empty' : ''}">${isEmpty ? '—' : escapeHtml(val)}</td>
-          `;
-          tableBody.appendChild(tr);
-        });
+        // Reset input
+        fileInput.value = '';
+        fileNameDiv.textContent = '';
+        uploadBtn.disabled = true;
 
-        // Raw text preview
-        rawPreview.textContent = json.raw_text_preview;
-
-        // Show results
-        results.classList.add('visible');
-        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      } catch (err) {
+      } catch (e) {
         showError('Network error — make sure the server is running.');
       } finally {
         setLoading(false);
       }
     }
 
-    // ── Download CSV ───────────────────────────────────────────────
-    function downloadCSV() {
-      if (!currentCsvId) return;
-      window.location.href = `/download/${currentCsvId}`;
+    function showLastResult(data, rawText) {
+      document.getElementById('last-pdf-name').textContent = data['PDF_Name'] || '';
+      const grid = document.getElementById('field-grid');
+      grid.innerHTML = '';
+      COLUMNS.forEach(col => {
+        const val = data[col] || '';
+        const isEmpty = !val.trim();
+        grid.innerHTML += `
+          <div class="fg-row">
+            <div class="fg-key">${col.replace(/_/g, ' ')}</div>
+            <div class="fg-val ${isEmpty ? 'empty' : ''}">${isEmpty ? '—' : esc(val)}</div>
+          </div>`;
+      });
+      document.getElementById('raw-text-preview').textContent = rawText;
+      document.getElementById('last-result').classList.add('visible');
     }
 
-    // ── Helpers ────────────────────────────────────────────────────
-    function setLoading(isLoading) {
-      spinner.classList.toggle('visible', isLoading);
-      uploadBtn.disabled = isLoading;
+    // ── Excel table render ─────────────────────────────────────────────────────
+    // Per-column filter values
+    const colFilters = {};
+
+    function renderTable() {
+      const wrap = document.getElementById('excel-wrap');
+      const emptyState = document.getElementById('empty-state');
+      const globalQ = (document.getElementById('global-search').value || '').toLowerCase();
+
+      if (!ALL_ROWS.length) {
+        wrap.innerHTML = '';
+        wrap.appendChild(emptyState);
+        emptyState.style.display = 'flex';
+        document.getElementById('row-count-label').textContent = 'No data yet — upload a PDF to get started.';
+        return;
+      }
+
+      // Filter rows
+      const filtered = ALL_ROWS.filter(row => {
+        // Global search
+        if (globalQ) {
+          const rowText = COLUMNS.map(c => (row[c] || '')).join(' ').toLowerCase();
+          if (!rowText.includes(globalQ)) return false;
+        }
+        // Per-column filters
+        for (const col of COLUMNS) {
+          const q = (colFilters[col] || '').toLowerCase();
+          if (q && !(row[col] || '').toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('row-count-label').textContent =
+        `${filtered.length} of ${ALL_ROWS.length} row${ALL_ROWS.length !== 1 ? 's' : ''}`;
+
+      // Build table HTML
+      let html = `<table class="excel-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            ${COLUMNS.map(c => `<th>${c.replace(/_/g, ' ')}</th>`).join('')}
+          </tr>
+          <tr class="filter-row">
+            <th></th>
+            ${COLUMNS.map(c => `
+              <th>
+                <input class="col-filter" placeholder="filter…"
+                  value="${esc(colFilters[c] || '')}"
+                  oninput="colFilters['${c}']=this.value;renderTable()"
+                />
+              </th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>`;
+
+      if (!filtered.length) {
+        html += `<tr><td colspan="${COLUMNS.length + 1}" style="text-align:center;padding:40px;color:#a0aec0;">
+          No rows match your filter.
+        </td></tr>`;
+      } else {
+        filtered.forEach((row, i) => {
+          html += `<tr>
+            <td>${i + 1}</td>
+            ${COLUMNS.map(c => {
+              const val = row[c] || '';
+              const extra = c === 'PDF_Name' ? ' pdf-cell' : (val ? '' : ' empty-cell');
+              return `<td class="${extra}" title="${esc(val)}">${val ? esc(val) : '—'}</td>`;
+            }).join('')}
+          </tr>`;
+        });
+      }
+
+      html += `</tbody></table>`;
+      wrap.innerHTML = html;
+    }
+
+    // ── Download & Clear ───────────────────────────────────────────────────────
+    function downloadAll() {
+      if (!ALL_ROWS.length) { showError('No data to download yet.'); return; }
+      window.location.href = '/download-all';
+    }
+
+    async function clearAll() {
+      if (!ALL_ROWS.length) return;
+      if (!confirm('Clear all extracted rows? This cannot be undone.')) return;
+      await fetch('/clear', { method: 'POST' });
+      ALL_ROWS = [];
+      COLUMNS.length = 0;
+      updateBadge();
+      renderTable();
+      document.getElementById('last-result').classList.remove('visible');
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────────
+    function updateBadge() {
+      document.getElementById('row-badge').textContent = ALL_ROWS.length;
+    }
+
+    function setLoading(on) {
+      document.getElementById('spinner').classList.toggle('visible', on);
+      uploadBtn.disabled = on;
     }
 
     function showError(msg) {
-      errorBanner.textContent = '⚠️ ' + msg;
-      errorBanner.className = 'banner error';
+      const b = document.getElementById('error-banner');
+      b.textContent = '⚠️ ' + msg;
+      b.className = 'banner error';
     }
 
     function hideError() {
-      errorBanner.className = 'banner';
+      document.getElementById('error-banner').className = 'banner';
     }
 
-    // Turn "Property_Name" → "Property Name"
-    function formatColName(col) {
-      return col.replace(/_/g, ' ');
+    function esc(s) {
+      return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    // Prevent XSS from extracted text
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    // ── On load: fetch any existing rows from server ───────────────────────────
+    (async () => {
+      try {
+        const res  = await fetch('/rows');
+        const json = await res.json();
+        if (json.columns && json.columns.length) COLUMNS.push(...json.columns);
+        ALL_ROWS = json.rows || [];
+        updateBadge();
+      } catch (_) {}
+    })();
   </script>
-
 </body>
 </html>
